@@ -114,6 +114,12 @@ public class UpdateJenkinsfileForJavaVersion extends Recipe {
                     return method;
                 }
 
+                if (UpdateJenkinsFileVisitor.hasPositionalArguments(method)) {
+                    LOG.warn(
+                            "Skipping buildPlugin call with positional arguments because its configuration cannot be read.");
+                    return method;
+                }
+
                 // extract all existing arguments into a simple data model.
                 JenkinsfileModel model = new JenkinsfileModel(method);
 
