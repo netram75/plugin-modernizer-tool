@@ -101,6 +101,7 @@ valid_migration_ids = [
     "io.jenkins.tools.pluginmodernizer.UseOkhttpApiPlugin",
     "io.jenkins.tools.pluginmodernizer.UseCaffeineApiPlugin",
     "io.jenkins.tools.pluginmodernizer.UseCommonsMath3ApiPlugin",
+    "io.jenkins.tools.pluginmodernizer.UseCommonsCollections4ApiPlugin",
     "io.jenkins.tools.pluginmodernizer.UseBouncycastleApiPlugin",
     "io.jenkins.tools.pluginmodernizer.UseJaxbApiPlugin",
     "io.jenkins.tools.pluginmodernizer.UseJschApiPlugin",

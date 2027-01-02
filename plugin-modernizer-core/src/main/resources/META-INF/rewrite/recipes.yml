@@ -479,6 +479,7 @@ recipeList:
   - io.jenkins.tools.pluginmodernizer.UseOkhttpApiPlugin
   - io.jenkins.tools.pluginmodernizer.UseCaffeineApiPlugin
   - io.jenkins.tools.pluginmodernizer.UseCommonsMath3ApiPlugin
+  - io.jenkins.tools.pluginmodernizer.UseCommonsCollections4ApiPlugin
   - io.jenkins.tools.pluginmodernizer.UseBouncycastleApiPlugin
   - io.jenkins.tools.pluginmodernizer.UseJaxbApiPlugin
   - io.jenkins.tools.pluginmodernizer.UseJschApiPlugin
@@ -771,6 +772,22 @@ recipeList:
       replaces:
         - groupId: org.apache.commons
           artifactId: commons-math3
+---
+type: specs.openrewrite.org/v1beta/recipe
+name: io.jenkins.tools.pluginmodernizer.UseCommonsCollections4ApiPlugin
+displayName: Use Commons Collections 4 API plugin instead of direct dependency
+description: Use Commons Collections 4 API plugin instead of direct dependency.
+tags: ['developer']
+preconditions:
+  - io.jenkins.tools.pluginmodernizer.conditions.IsUsingRecommendCoreVersion
+recipeList:
+  - io.jenkins.tools.pluginmodernizer.core.recipes.ReplaceLibrariesWithApiPlugin:
+      pluginGroupId: io.jenkins.plugins
+      pluginArtifactId: commons-collections4-api
+      pluginVersion: 4.5.0-8.va_d5448ef9011
+      replaces:
+        - groupId: org.apache.commons
+          artifactId: commons-collections4
 ---
 type: specs.openrewrite.org/v1beta/recipe
 name: io.jenkins.tools.pluginmodernizer.UseBouncycastleApiPlugin
