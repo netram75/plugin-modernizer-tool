@@ -160,6 +160,18 @@ public class MavenInvoker {
     private static final String ADD_CODE_OWNER_LOCAL_RECIPE = "io.jenkins.tools.pluginmodernizer.AddCodeOwner.local";
 
     /**
+     * Recipes that only create files at the repository root.
+     * In a multi-module plugin they run on the root project alone, so they see the files that already exist there
+     * without resolving the other modules.
+     */
+    private static final Set<String> REPOSITORY_ROOT_RECIPES = Set.of(
+            "io.jenkins.tools.pluginmodernizer.SetupGitIgnore",
+            "io.jenkins.tools.pluginmodernizer.SetupSecurityScan",
+            "io.jenkins.tools.pluginmodernizer.SetupDependabot",
+            "io.jenkins.tools.pluginmodernizer.SetupRenovate",
+            "io.jenkins.tools.pluginmodernizer.AutoMergeWorkflows");
+
+    /**
      * Build arguments for a rewrite invocation.
      * @param recipe The recipe to run
      * @param exportDatatables Whether to export recipe results
@@ -185,6 +197,9 @@ public class MavenInvoker {
             goals.add("-Drewrite.configLocation=" + rewriteConfig.toAbsolutePath());
         }
         goals.add("-Drewrite.activeRecipes=" + activeRecipe);
+        if (REPOSITORY_ROOT_RECIPES.contains(recipe.getName())) {
+            goals.add("--non-recursive");
+        }
         if (exportDatatables) {
             goals.add("-Drewrite.exportDatatables=true");
         }
@@ -315,7 +330,7 @@ public class MavenInvoker {
     }
 
     private Path getRewritePomDirectory(Plugin plugin, Recipe recipe) {
-        return ADD_CODE_OWNER_RECIPE.equals(recipe.getName())
+        return ADD_CODE_OWNER_RECIPE.equals(recipe.getName()) || REPOSITORY_ROOT_RECIPES.contains(recipe.getName())
                 ? plugin.getLocalRepository()
                 : plugin.getMavenPomDirectory();
     }

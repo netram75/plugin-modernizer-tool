@@ -36,6 +36,7 @@ import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -270,6 +271,49 @@ public class MavenInvokerTest {
         mavenInvoker.invokeRewrite(plugin);
 
         verify(plugin).setAppliedRecipes(Set.of(localRecipe));
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "io.jenkins.tools.pluginmodernizer.SetupGitIgnore",
+                "io.jenkins.tools.pluginmodernizer.SetupSecurityScan",
+                "io.jenkins.tools.pluginmodernizer.SetupDependabot",
+                "io.jenkins.tools.pluginmodernizer.SetupRenovate",
+                "io.jenkins.tools.pluginmodernizer.AutoMergeWorkflows"
+            })
+    void runsRepositoryRootRecipesFromTheRepositoryRootOfMultiModulePlugin(String recipeName) throws Exception {
+        Path submodule = Files.createDirectories(sources.resolve("plugin"));
+        Files.writeString(submodule.resolve("pom.xml"), "<project/>");
+        lenient().when(plugin.getMavenPomDirectory()).thenReturn(submodule);
+        when(config.getRecipe()).thenReturn(recipe(recipeName, "chore", "skip-verification"));
+
+        mavenInvoker.invokeRewrite(plugin);
+
+        ArgumentCaptor<ExecutorRequest> captor = ArgumentCaptor.forClass(ExecutorRequest.class);
+        verify(executor).execute(captor.capture());
+        assertThat(captor.getValue().cwd().toRealPath()).isEqualTo(sources.toRealPath());
+        assertThat(captor.getValue().arguments())
+                .containsSequence("-f", sources.resolve("pom.xml").toString())
+                .contains("--non-recursive");
+    }
+
+    @Test
+    void runsOtherRecipesFromThePluginModuleOfMultiModulePlugin() throws Exception {
+        Path submodule = Files.createDirectories(sources.resolve("plugin"));
+        Files.writeString(submodule.resolve("pom.xml"), "<project/>");
+        when(plugin.getMavenPomDirectory()).thenReturn(submodule);
+        when(config.getRecipe())
+                .thenReturn(recipe("io.jenkins.tools.pluginmodernizer.SetupJenkinsfile", "chore", "skip-verification"));
+
+        mavenInvoker.invokeRewrite(plugin);
+
+        ArgumentCaptor<ExecutorRequest> captor = ArgumentCaptor.forClass(ExecutorRequest.class);
+        verify(executor).execute(captor.capture());
+        assertThat(captor.getValue().cwd().toRealPath()).isEqualTo(submodule.toRealPath());
+        assertThat(captor.getValue().arguments())
+                .containsSequence("-f", submodule.resolve("pom.xml").toString())
+                .doesNotContain("--non-recursive");
     }
 
     private static void writeDatatableResults(Path directory, String rootRecipe, String appliedRecipe) {
