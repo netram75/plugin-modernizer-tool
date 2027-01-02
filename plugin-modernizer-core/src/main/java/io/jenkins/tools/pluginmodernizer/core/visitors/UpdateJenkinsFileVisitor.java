@@ -82,11 +82,20 @@ public class UpdateJenkinsFileVisitor extends GroovyIsoVisitor<ExecutionContext>
         this.platformConfigs = platformConfigs;
     }
 
+    /**
+     * Adding named arguments alongside a positional map creates a second map in Groovy.
+     * OpenRewrite represents an empty argument list with {@link J.Empty}.
+     */
+    public static boolean hasPositionalArguments(J.MethodInvocation method) {
+        return method.getArguments().stream()
+                .anyMatch(argument -> !(argument instanceof G.MapEntry || argument instanceof J.Empty));
+    }
+
     @Override
     public J.MethodInvocation visitMethodInvocation(J.MethodInvocation method, ExecutionContext ctx) {
         method = super.visitMethodInvocation(method, ctx);
         LOG.debug("Visiting method invocation {}", method);
-        if (!"buildPlugin".equals(method.getSimpleName())) {
+        if (!"buildPlugin".equals(method.getSimpleName()) || hasPositionalArguments(method)) {
             return method;
         }
         // Add or replace a comment before the method
