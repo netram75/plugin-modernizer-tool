@@ -6,6 +6,8 @@ import static org.openrewrite.java.Assertions.java;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.openrewrite.java.JavaParser;
 import org.openrewrite.test.RewriteTest;
 
@@ -522,5 +524,38 @@ public class MigrateAcegiSecurityToSpringSecurityTest implements RewriteTest {
                             }
                         }
                         """));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "org.acegisecurity.AccessDeniedException, org.springframework.security.access.AccessDeniedException",
+        "org.acegisecurity.AccountExpiredException, org.springframework.security.authentication.AccountExpiredException",
+        "org.acegisecurity.AuthenticationServiceException, org.springframework.security.authentication.AuthenticationServiceException",
+        "org.acegisecurity.CredentialsExpiredException, org.springframework.security.authentication.CredentialsExpiredException",
+        "org.acegisecurity.DisabledException, org.springframework.security.authentication.DisabledException",
+        "org.acegisecurity.InsufficientAuthenticationException, org.springframework.security.authentication.InsufficientAuthenticationException",
+        "org.acegisecurity.LockedException, org.springframework.security.authentication.LockedException",
+        "org.acegisecurity.providers.AuthenticationProvider, org.springframework.security.authentication.AuthenticationProvider",
+        "org.acegisecurity.providers.ProviderNotFoundException, org.springframework.security.authentication.ProviderNotFoundException",
+        "org.acegisecurity.providers.UsernamePasswordAuthenticationToken, org.springframework.security.authentication.UsernamePasswordAuthenticationToken",
+        "org.acegisecurity.providers.anonymous.AnonymousAuthenticationToken, org.springframework.security.authentication.AnonymousAuthenticationToken",
+        "org.acegisecurity.providers.dao.AbstractUserDetailsAuthenticationProvider, org.springframework.security.authentication.dao.AbstractUserDetailsAuthenticationProvider"
+    })
+    void migrateMovedClass(String acegiClass, String springClass) {
+        String name = springClass.substring(springClass.lastIndexOf('.') + 1);
+        String source = """
+                import %s;
+
+                public class Foo {
+                    %s value;
+                }
+                """;
+        rewriteRun(
+                spec -> {
+                    var parser = JavaParser.fromJavaVersion().logCompilationWarningsAndErrors(true);
+                    collectRewriteTestDependencies().forEach(parser::addClasspathEntry);
+                    spec.recipe(new MigrateAcegiSecurityToSpringSecurity()).parser(parser);
+                },
+                java(source.formatted(acegiClass, name), source.formatted(springClass, name)));
     }
 }
