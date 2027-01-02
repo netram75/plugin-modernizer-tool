@@ -308,6 +308,10 @@ public class AnnotateWithJenkins extends ScanningRecipe<AnnotateWithJenkins.Rule
                         J.ClassDeclaration classDecl = getCursor().firstEnclosing(J.ClassDeclaration.class);
                         if (classDecl != null && classDecl.getType() != null) {
                             String owner = classDecl.getType().getFullyQualifiedName();
+                            // One Jupiter parameter cannot represent independent rule instances.
+                            if (variableDeclarations.getVariables().size() > 1 || acc.rules.containsKey(owner)) {
+                                acc.otherInstanceFields.add(field);
+                            }
                             acc.rules.put(owner, RuleUsage.scan(classDecl, field, Set.of()));
                             LOG.info(
                                     "Found @Rule JenkinsRule in class: {} with field name : {}",

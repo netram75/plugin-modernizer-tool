@@ -15,6 +15,38 @@ import org.openrewrite.test.RewriteTest;
 @Execution(ExecutionMode.CONCURRENT)
 public class AnnotateWithJenkinsTest implements RewriteTest {
     @Test
+    void leavesIndependentRulesIntact() {
+        rewriteRun(
+                spec -> {
+                    var parser = JavaParser.fromJavaVersion().logCompilationWarningsAndErrors(true);
+                    collectRewriteTestDependencies().forEach(parser::addClasspathEntry);
+                    spec.recipe(new AnnotateWithJenkins()).parser(parser);
+                },
+                java("""
+                        import org.junit.Rule;
+                        import org.jvnet.hudson.test.JenkinsRule;
+
+                        class Separate {
+                            @Rule public JenkinsRule a = new JenkinsRule();
+                            @Rule public JenkinsRule b = new JenkinsRule();
+
+                            void first() { org.junit.Assert.assertNotNull(a); }
+                            void second() { org.junit.Assert.assertNotNull(b); }
+                        }
+                        """),
+                java("""
+                        import org.junit.Rule;
+                        import org.jvnet.hudson.test.JenkinsRule;
+
+                        class Together {
+                            @Rule public JenkinsRule a = new JenkinsRule(), b = new JenkinsRule();
+
+                            void both() { org.junit.Assert.assertNotSame(a, b); }
+                        }
+                        """));
+    }
+
+    @Test
     void preservesRuleWhenHelperIsCalledFromInitializer() {
         rewriteRun(
                 spec -> {
