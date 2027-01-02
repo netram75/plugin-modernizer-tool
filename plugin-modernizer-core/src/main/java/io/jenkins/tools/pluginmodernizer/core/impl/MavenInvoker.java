@@ -169,6 +169,7 @@ public class MavenInvoker {
             "io.jenkins.tools.pluginmodernizer.SetupSecurityScan",
             "io.jenkins.tools.pluginmodernizer.SetupDependabot",
             "io.jenkins.tools.pluginmodernizer.SetupRenovate",
+            "io.jenkins.tools.pluginmodernizer.SwitchToRenovate",
             "io.jenkins.tools.pluginmodernizer.AutoMergeWorkflows");
 
     /**
